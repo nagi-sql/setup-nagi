@@ -1,0 +1,100 @@
+name: Release
+
+# Dispatched by the nagi release workflow (nagi-zig) after a stable nagi release, or run by hand.
+# A setup-nagi release matches one nagi version: its default `version` is the nagi version in package.json.
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Stable nagi version to match (1.2.3 or v1.2.3). Pre-releases (alpha, beta) are not released."
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: npm
+
+      - name: Prepare release commit
+        id: prepare
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [ "${GITHUB_REF}" = "refs/heads/main" ] || { echo "Run from main."; exit 1; }
+          VERSION="${INPUT_VERSION#v}"
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Only stable versions (X.Y.Z) are released: ${INPUT_VERSION}"; exit 1; }
+          TAG="v${VERSION}"
+
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            # Re-run: reuse the commit the tag points at.
+            echo "Reusing existing tag ${TAG}"
+            echo "release_sha=$(git rev-list -n 1 "${TAG}")" >> "$GITHUB_OUTPUT"
+          else
+            npm ci
+            npm test
+            npm version "$VERSION" --no-git-tag-version --allow-same-version
+            npm run build
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -A
+            git diff --cached --quiet || git commit -m "release: ${TAG}"
+            git push origin HEAD:main
+            echo "release_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Create release tag
+        env:
+          TAG: ${{ steps.prepare.outputs.tag }}
+          RELEASE_SHA: ${{ steps.prepare.outputs.release_sha }}
+        run: |
+          set -euo pipefail
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            [ "$(git rev-list -n 1 "${TAG}")" = "${RELEASE_SHA}" ] || { echo "Tag ${TAG} points elsewhere."; exit 1; }
+            exit 0
+          fi
+          git tag -a "${TAG}" "${RELEASE_SHA}" -m "Release ${TAG}"
+          git push origin "refs/tags/${TAG}"
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.prepare.outputs.tag }}
+          VERSION: ${{ steps.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "Release ${TAG} already exists"
+            exit 0
+          fi
+          NOTES="This setup-nagi release matches [nagi v${VERSION}](https://github.com/nagi-sql/nagi-sql/releases/tag/v${VERSION})."
+          gh release create "${TAG}" --verify-tag --generate-notes --notes "${NOTES}" --title "${TAG}"
+
+      - name: Update major and minor tags
+        env:
+          VERSION: ${{ steps.prepare.outputs.version }}
+          RELEASE_SHA: ${{ steps.prepare.outputs.release_sha }}
+        run: |
+          set -euo pipefail
+          MAJOR="v${VERSION%%.*}"
+          MINOR="v${VERSION%.*}"
+          for t in "${MAJOR}" "${MINOR}"; do
+            git tag -f "$t" "${RELEASE_SHA}"
+            git push -f origin "refs/tags/$t"
+          done

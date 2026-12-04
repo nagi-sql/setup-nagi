@@ -1,0 +1,22 @@
+{
+  "name": "setup-nagi",
+  "version": "0.0.0",
+  "private": true,
+  "description": "GitHub Action to set up the nagi SQL CLI",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "node -e \"for (const d of ['dist','lib']) require('node:fs').rmSync(d,{recursive:true,force:true})\" && tsc && ncc build ./lib/index.js -o dist && ncc build ./lib/post.js -o dist/post",
+    "test": "vitest run"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@actions/core": "^3.0.1",
+    "@actions/tool-cache": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.5",
+    "@vercel/ncc": "^0.45.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}

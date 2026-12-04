@@ -1,0 +1,30 @@
+name: Setup nagi
+description: Install the nagi SQL CLI from nagi-sql/nagi-sql releases. With NAGI_ACCESS_TOKEN, logs in and always logs out at the end of the job.
+author: nagi-sql
+
+inputs:
+  version:
+    description: >-
+      nagi version to install (e.g. `0.1.0` or `v0.1.0-alpha.1`), or `latest` for the newest
+      stable release. When omitted, installs the nagi version that matches this setup-nagi release.
+    required: false
+  repository:
+    description: Repository to download nagi releases from.
+    required: false
+    default: nagi-sql/nagi-sql
+
+outputs:
+  version:
+    description: The installed nagi version.
+  path:
+    description: Absolute path of the directory containing the nagi executable.
+
+runs:
+  using: node24
+  main: dist/index.js
+  post: dist/post/index.js
+  post-if: always()
+
+branding:
+  icon: check-circle
+  color: blue

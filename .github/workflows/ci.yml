@@ -41,11 +41,20 @@ jobs:
         with:
           version: latest
       - run: nagi -V
-      - name: Install nagi (login/logout with access token)
-        # Secrets are not passed to fork PRs.
-        if: matrix.os == 'ubuntu-latest' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
+
+  # login/logout against the real service. The token lives in the `ci` environment; fork PRs get no secrets.
+  login:
+    name: Login and logout
+    needs: test
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    environment: ci
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install nagi, then log in (post step logs out)
         uses: ./
         env:
           NAGI_ACCESS_TOKEN: ${{ secrets.NAGI_ACCESS_TOKEN }}
         with:
           version: latest
+      - run: nagi -V

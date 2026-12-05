@@ -1,6 +1,6 @@
 {
   "name": "setup-nagi",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "GitHub Action to set up the nagi SQL CLI",
   "main": "dist/index.js",

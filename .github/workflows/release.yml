@@ -83,8 +83,9 @@ jobs:
             echo "Release ${TAG} already exists"
             exit 0
           fi
-          NOTES="This setup-nagi release matches [nagi v${VERSION}](https://github.com/nagi-sql/nagi-sql/releases/tag/v${VERSION})."
-          gh release create "${TAG}" --verify-tag --generate-notes --notes "${NOTES}" --title "${TAG}"
+          # The notes only point at the matching nagi release; the changes are described there.
+          NOTES="This release is synchronized with [nagi SQL v${VERSION}](https://github.com/nagi-sql/nagi-sql/releases/tag/v${VERSION}). It installs nagi ${VERSION} by default. See the nagi SQL release notes for the changes."
+          gh release create "${TAG}" --verify-tag --notes "${NOTES}" --title "${TAG}"
 
       - name: Update major and minor tags
         env:

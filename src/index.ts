@@ -20,6 +20,20 @@ export function zigTarget(platform: string, arch: string): string {
   return target;
 }
 
+/** Compares the core (major.minor.patch) of two versions; prerelease and build metadata are ignored. */
+export function compareCoreVersion(a: string, b: string): number {
+  const core = (v: string) => v.split(/[-+]/)[0].split(".").map(Number);
+  const [x, y] = [core(a), core(b)];
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
+  return 0;
+}
+
+/** Release archive name: `nagi-<v>-<target>` before 0.1.1, `nagi-sql-cli-<v>-<target>` from 0.1.1 (prereleases judged by core version). */
+export function archiveName(version: string, target: string, windows: boolean): string {
+  const prefix = compareCoreVersion(version, "0.1.1") < 0 ? "nagi" : "nagi-sql-cli";
+  return `${prefix}-${version}-${target}.${windows ? "zip" : "tar.gz"}`;
+}
+
 async function latestVersion(repo: string): Promise<string> {
   // /releases/latest redirects to /releases/tag/v<version>; no API call needed.
   const res = await fetch(`https://github.com/${repo}/releases/latest`, { redirect: "manual" });
@@ -51,7 +65,7 @@ async function install(): Promise<{ version: string; dir: string; bin: string }>
   if (dir) {
     core.info(`Using cached nagi ${version}`);
   } else {
-    const asset = `nagi-${version}-${target}.${windows ? "zip" : "tar.gz"}`;
+    const asset = archiveName(version, target, windows);
     const archive = await tc.downloadTool(`https://github.com/${repo}/releases/download/v${version}/${asset}`);
     // Unix archive layout: <stage>/{nagi,LICENSE}; the Windows zip is flat.
     const extracted = windows

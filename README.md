@@ -49,7 +49,7 @@ A setup-nagi release matches one nagi version: `setup-nagi@v0.3.0` installs nagi
 ## Notes
 
 - Supported runners: Linux x64/arm64, macOS x64/arm64, Windows x64.
-- Release assets (`nagi-<version>-<target>.tar.gz` / `.zip`) are published to the public `nagi-sql/nagi-sql` releases, tagged `v<version>`.
+- Release assets (`nagi-sql-cli-<version>-<target>.tar.gz` / `.zip`; `nagi-<version>-<target>.tar.gz` / `.zip` up to 0.1.0) are published to the public `nagi-sql/nagi-sql` releases, tagged `v<version>`.
 
 ## License
 

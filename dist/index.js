@@ -32077,6 +32077,8 @@ __nccwpck_require__.r(__webpack_exports__);
 
 // EXPORTS
 __nccwpck_require__.d(__webpack_exports__, {
+  archiveName: () => (/* binding */ archiveName),
+  compareCoreVersion: () => (/* binding */ compareCoreVersion),
   run: () => (/* binding */ run),
   zigTarget: () => (/* binding */ zigTarget)
 });
@@ -35872,6 +35874,20 @@ function zigTarget(platform, arch) {
         throw new Error(`Unsupported runner: ${platform}-${arch}`);
     return target;
 }
+/** Compares the core (major.minor.patch) of two versions; prerelease and build metadata are ignored. */
+function compareCoreVersion(a, b) {
+    const core = (v) => v.split(/[-+]/)[0].split(".").map(Number);
+    const [x, y] = [core(a), core(b)];
+    for (let i = 0; i < 3; i++)
+        if (x[i] !== y[i])
+            return x[i] < y[i] ? -1 : 1;
+    return 0;
+}
+/** Release archive name: `nagi-<v>-<target>` before 0.1.1, `nagi-sql-cli-<v>-<target>` from 0.1.1 (prereleases judged by core version). */
+function archiveName(version, target, windows) {
+    const prefix = compareCoreVersion(version, "0.1.1") < 0 ? "nagi" : "nagi-sql-cli";
+    return `${prefix}-${version}-${target}.${windows ? "zip" : "tar.gz"}`;
+}
 async function latestVersion(repo) {
     // /releases/latest redirects to /releases/tag/v<version>; no API call needed.
     const res = await fetch(`https://github.com/${repo}/releases/latest`, { redirect: "manual" });
@@ -35904,7 +35920,7 @@ async function install() {
         info(`Using cached nagi ${version}`);
     }
     else {
-        const asset = `nagi-${version}-${target}.${windows ? "zip" : "tar.gz"}`;
+        const asset = archiveName(version, target, windows);
         const archive = await downloadTool(`https://github.com/${repo}/releases/download/v${version}/${asset}`);
         // Unix archive layout: <stage>/{nagi,LICENSE}; the Windows zip is flat.
         const extracted = windows

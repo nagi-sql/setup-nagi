@@ -24,7 +24,7 @@ vi.mock("node:child_process", () => cp);
 const dv = vi.hoisted(() => ({ defaultNagiVersion: vi.fn(), UNRELEASED_VERSION: "0.0.0" }));
 vi.mock("./default-version", () => dv);
 
-import { run, zigTarget } from "./index";
+import { archiveName, compareCoreVersion, run, zigTarget } from "./index";
 
 describe("zigTarget", () => {
   it.each([
@@ -37,6 +37,28 @@ describe("zigTarget", () => {
 
   it("rejects unsupported runners", () => {
     expect(() => zigTarget("win32", "arm64")).toThrow(/Unsupported/);
+  });
+});
+
+describe("compareCoreVersion", () => {
+  it.each([
+    ["0.9.0", "0.10.0", -1],
+    ["0.10.0", "0.9.0", 1],
+    ["0.1.10", "0.1.1", 1],
+    ["0.1.1", "0.1.1-alpha.1", 0],
+    ["0.1.1+build.5", "0.1.1", 0],
+    ["0.1.0", "0.1.1", -1],
+  ])("%s vs %s", (a, b, want) => expect(Math.sign(compareCoreVersion(a, b))).toBe(want));
+});
+
+describe("archiveName", () => {
+  it("uses the old name before 0.1.1", () => {
+    expect(archiveName("0.1.0", "x86_64-macos", false)).toBe("nagi-0.1.0-x86_64-macos.tar.gz");
+    expect(archiveName("0.1.0", "x86_64-windows", true)).toBe("nagi-0.1.0-x86_64-windows.zip");
+  });
+  it.each(["0.1.1", "0.2.0", "0.1.1-alpha.1", "0.10.0", "1.0.0"])("uses the new name for %s", (v) => {
+    expect(archiveName(v, "aarch64-linux-musl", false)).toBe(`nagi-sql-cli-${v}-aarch64-linux-musl.tar.gz`);
+    expect(archiveName(v, "x86_64-windows", true)).toBe(`nagi-sql-cli-${v}-x86_64-windows.zip`);
   });
 });
 
@@ -108,5 +130,24 @@ describe("run", () => {
     core.getInput.mockImplementation((n: string) => (n === "version" ? "1.0; rm" : ""));
     await run();
     expect(core.setFailed).toHaveBeenCalledWith(expect.stringContaining("Invalid nagi version"));
+  });
+
+  it.each([
+    ["0.1.0", "nagi-0.1.0-"],
+    ["v0.1.1", "nagi-sql-cli-0.1.1-"],
+    ["0.1.1-alpha.1", "nagi-sql-cli-0.1.1-alpha.1-"],
+  ])("downloads %s from %s*", async (input, prefix) => {
+    core.getInput.mockImplementation((n: string) => (n === "version" ? input : ""));
+    tc.find.mockReturnValue("");
+    const tcx = tc as unknown as Record<string, ReturnType<typeof vi.fn>>;
+    tcx.downloadTool = vi.fn().mockResolvedValue("/tmp/a");
+    tc.extractTar.mockResolvedValue("/tmp/x");
+    tc.extractZip.mockResolvedValue("/tmp/x");
+    tc.cacheDir.mockResolvedValue("/cache/nagi");
+    await run();
+    expect(core.setFailed).not.toHaveBeenCalled();
+    const url = String(tcx.downloadTool.mock.calls[0][0]);
+    expect(url).toContain(`/download/v${input.replace(/^v/, "")}/${prefix}`);
+    expect(tc.find).toHaveBeenCalledWith("nagi", input.replace(/^v/, ""), expect.any(String));
   });
 });

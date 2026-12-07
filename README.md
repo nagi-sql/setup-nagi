@@ -40,7 +40,6 @@ A setup-nagi release matches one nagi version: `setup-nagi@v0.3.0` installs nagi
 | Name | Default | Description |
 | --- | --- | --- |
 | `version` | the nagi version this setup-nagi release matches | nagi version (`0.1.0`, `v0.1.0-alpha.1`), or `latest` for the newest stable release. |
-| `repository` | `nagi-sql/nagi-sql` | Release source. |
 
 ## Outputs
 

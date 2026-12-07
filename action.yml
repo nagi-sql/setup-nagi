@@ -8,10 +8,6 @@ inputs:
       nagi version to install (e.g. `0.1.0` or `v0.1.0-alpha.1`), or `latest` for the newest
       stable release. When omitted, installs the nagi version that matches this setup-nagi release.
     required: false
-  repository:
-    description: Repository to download nagi releases from.
-    required: false
-    default: nagi-sql/nagi-sql
 
 outputs:
   version:

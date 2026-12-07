@@ -34,16 +34,17 @@ export function archiveName(version: string, target: string, windows: boolean): 
   return `${prefix}-${version}-${target}.${windows ? "zip" : "tar.gz"}`;
 }
 
-async function latestVersion(repo: string): Promise<string> {
+const RELEASE_REPO = "nagi-sql/nagi-sql";
+
+async function latestVersion(): Promise<string> {
   // /releases/latest redirects to /releases/tag/v<version>; no API call needed.
-  const res = await fetch(`https://github.com/${repo}/releases/latest`, { redirect: "manual" });
+  const res = await fetch(`https://github.com/${RELEASE_REPO}/releases/latest`, { redirect: "manual" });
   const m = /\/releases\/tag\/v?([^/?#]+)$/.exec(res.headers.get("location") ?? "");
-  if (!m) throw new Error(`Unable to resolve the latest nagi release of ${repo} (HTTP ${res.status})`);
+  if (!m) throw new Error(`Unable to resolve the latest nagi release of ${RELEASE_REPO} (HTTP ${res.status})`);
   return decodeURIComponent(m[1]);
 }
 
 async function install(): Promise<{ version: string; dir: string; bin: string }> {
-  const repo = core.getInput("repository") || "nagi-sql/nagi-sql";
   const windows = os.platform() === "win32";
   const target = zigTarget(os.platform(), os.arch());
 
@@ -57,7 +58,7 @@ async function install(): Promise<{ version: string; dir: string; bin: string }>
     }
   }
   version = version.replace(/^v/, "");
-  if (version === "latest") version = await latestVersion(repo);
+  if (version === "latest") version = await latestVersion();
   if (!VERSION_RE.test(version)) throw new Error(`Invalid nagi version: ${version}`);
 
   const exe = windows ? "nagi.exe" : "nagi";
@@ -66,7 +67,7 @@ async function install(): Promise<{ version: string; dir: string; bin: string }>
     core.info(`Using cached nagi ${version}`);
   } else {
     const asset = archiveName(version, target, windows);
-    const archive = await tc.downloadTool(`https://github.com/${repo}/releases/download/v${version}/${asset}`);
+    const archive = await tc.downloadTool(`https://github.com/${RELEASE_REPO}/releases/download/v${version}/${asset}`);
     // Unix archive layout: <stage>/{nagi,LICENSE}; the Windows zip is flat.
     const extracted = windows
       ? await tc.extractZip(archive)

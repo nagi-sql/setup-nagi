@@ -52,4 +52,6 @@ A setup-nagi release matches one nagi version: `setup-nagi@v0.3.0` installs nagi
 
 ## License
 
-This action is released under the [MIT License](LICENSE). The nagi SQL CLI that it installs is a separate product under its own license (see the license file in the downloaded archive).
+[nagi SQL Commercial License](https://raw.githubusercontent.com/nagi-sql/nagi-sql/refs/heads/main/LICENSE)
+
+This action is released under the [MIT License](LICENSE).
